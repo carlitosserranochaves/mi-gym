@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Mi gym</title>
+<meta name="claude:search" content="App de entrenamiento en español para el celular. Muestra una rutina de seis días, marca cada serie, cuenta el descanso con un cronómetro, guarda pesos y muestra avances. Tiene ayuda para máquina ocupada, dolor, cansancio o poco tiempo. Diseño rojo y blanco con números grandes y discos de pesas. Gym tracker, workout log.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Rutina, cronómetro de descanso y avances del gimnasio.">
+<meta name="theme-color" content="#c4122f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mi gym">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="iconos/icono-192.png">
+<link rel="apple-touch-icon" href="iconos/icono-180.png">
+<link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+<nav id="nav" aria-label="Secciones"></nav>
+<main id="vista" tabindex="-1"><p style="padding:24px">Cargando tu rutina…</p></main>
+<section id="reloj" aria-label="Cronómetro de descanso" hidden></section>
+<div id="aviso" role="status" aria-live="polite"></div>
+<dialog id="modal"></dialog>
+<script src="datos.js"></script>
+<script src="ayuda.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
