@@ -39,19 +39,28 @@ final class Avisos {
     static void contar(Context c, long fin, String titulo, String texto) {
         long falta = fin - System.currentTimeMillis();
         if (falta <= 0) return;
-        NotificationManager n = gestor(c);
-        n.cancel(FIN);
-        n.notify(CUENTA, new Notification.Builder(c, "cuenta")
-                .setSmallIcon(R.drawable.ic_pesa).setContentTitle(titulo).setContentText(texto)
-                .setWhen(fin).setShowWhen(true).setUsesChronometer(true).setChronometerCountDown(true)
-                .setOngoing(true).setOnlyAlertOnce(true).setTimeoutAfter(falta)
-                .setCategory(Notification.CATEGORY_STOPWATCH).setVisibility(Notification.VISIBILITY_PUBLIC)
-                .setContentIntent(abrir(c)).build());
+        gestor(c).cancel(FIN);
+        publicar(c, fin, titulo, texto);
         AlarmManager a = c.getSystemService(AlarmManager.class);
         if (Build.VERSION.SDK_INT < 31 || a.canScheduleExactAlarms())
             a.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, fin, alarma(c, texto));
         else
             a.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, fin, alarma(c, texto));
+    }
+
+    /** Android 14 deja deslizar hasta las notificaciones fijas: si la quitas antes de tiempo, vuelve a salir. */
+    static void publicar(Context c, long fin, String titulo, String texto) {
+        long falta = fin - System.currentTimeMillis();
+        if (falta <= 500) return;
+        Intent quitada = new Intent(c, FinDescanso.class).setAction("reponer")
+                .putExtra("fin", fin).putExtra("titulo", titulo).putExtra("texto", texto);
+        gestor(c).notify(CUENTA, new Notification.Builder(c, "cuenta")
+                .setDeleteIntent(PendingIntent.getBroadcast(c, 0, quitada, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT))
+                .setSmallIcon(R.drawable.ic_pesa).setContentTitle(titulo).setContentText(texto)
+                .setWhen(fin).setShowWhen(true).setUsesChronometer(true).setChronometerCountDown(true)
+                .setOngoing(true).setOnlyAlertOnce(true).setTimeoutAfter(falta)
+                .setCategory(Notification.CATEGORY_STOPWATCH).setVisibility(Notification.VISIBILITY_PUBLIC)
+                .setContentIntent(abrir(c)).build());
     }
 
     static void cancelar(Context c) {

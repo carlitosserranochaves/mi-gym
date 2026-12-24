@@ -4,7 +4,7 @@
 set -euo pipefail
 COMPILA=$1 RECURSOS=$2 LLAVE=$3 CLAVE=$4 SALIDA=$5
 A=$(cd "$(dirname "$0")" && pwd); R=$(dirname "$A"); T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
-VERSION=${VERSION:-1}
+VERSION=${VERSION:-2}
 mkdir -p "$T/assets/www/google" "$T/gen" "$T/clases"
 cp "$R"/{index.html,estilos.css,datos.js,ayuda.js,nube.js,app.js,manifest.webmanifest} "$T/assets/www/"
 cp -r "$R/fuentes" "$R/iconos" "$T/assets/www/"; cp "$R/google/copia.gs" "$T/assets/www/google/"

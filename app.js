@@ -46,7 +46,8 @@ let U = 0;
 const item = (id, reps) => ({ u: 'e' + Date.now().toString(36) + U++, id, sets: plan(id).map((s, i) => ({ k: s.k, r: reps ? reps[Math.min(i, reps.length - 1)] : s.r, ok: 0 })), salt: false });
 function empezarDia(d) { S.actual = { dia: d, ini: 0, i: 0, s: 0, ligera: false, corta: false, items: delDia(d).map(e => item(e.id, e.reps)) }; S.reloj = null; guardar(); }
 // La rutina es un ciclo del Día 1 al 6, sin importar el día de la semana.
-const toca = () => { const u = S.sesiones.at(-1); return u ? u.dia % 6 + 1 : 1; };
+// Lo traído de otra app cuenta para avances y logros, pero no mueve el ciclo.
+const toca = () => { const u = S.sesiones.filter(s => !s.de).at(-1); return u ? u.dia % 6 + 1 : 1; };
 const A = () => S.actual;
 const act = () => A().items[A().i];
 const pend = it => !it.salt && it.sets.some(s => !s.ok);
@@ -104,7 +105,7 @@ function vCalendario() {
     return `<button id="c${i}" data-a="fecha:${t}" class="${ss.length ? 'hizo' : p ? 'plan' : ''} ${t === h ? 'es-hoy' : ''}" aria-pressed="${t === sel}" style="${i ? '' : `grid-column:${(m.getDay() + 6) % 7 + 1};`}${d ? `--c:${COLOR[d]}` : ''}" aria-label="${fecha(t, { weekday: 'long', day: 'numeric', month: 'long' })}, ${que}"><small>${i + 1}</small>${d ? `<b>${d}</b>` : libre ? LUNA : ''}</button>`;
   }).join('');
   const ss = sesDe(sel), pl = planDe(sel), p = ss.length ? 0 : pl.n, et = fecha(sel, { weekday: 'long', day: 'numeric', month: 'long' }).replace(/^./, c => c.toUpperCase());
-  const det = ss.length ? ss.map(s => `<p>Hiciste el Día ${s.dia}, ${DIAS[s.dia].n}: ${s.dur} minutos, series hechas: ${s.ej.reduce((n, e) => n + e.s.length, 0)}.</p>`).join('')
+  const det = ss.length ? ss.map(s => `<p>Hiciste el Día ${s.dia}, ${DIAS[s.dia].n}: ${s.dur ? s.dur + ' minutos, ' : ''}series hechas: ${s.ej.reduce((n, e) => n + e.s.length, 0)}.</p>`).join('')
     : p ? `<p>Toca el Día ${p}, ${DIAS[p].n}.</p><div class="fila"><button data-a="dia:${p}">${sel === h ? 'Entrenar ahora' : `Ver el Día ${p}`}</button><button class="gris" data-a="libre:${sel}">${sel === h ? 'Hoy descanso' : 'Descansar ese día'}</button></div>`
       : sel < h ? `<p>${pl.mio ? 'Descanso.' : 'Ese día no hay entreno guardado.'}</p>`
         : pl.mio ? `<p>Descanso, lo marcaste tú.</p><button data-a="libre:${sel}">Quitar el descanso</button>`
@@ -409,7 +410,7 @@ function vAvances() {
   return `<header class="top"><div><h1>Tus avances</h1><div class="cifras"><div><b>${S.sesiones.length}</b><span>entrenos</span></div><div><b>${racha()}</b><span>semanas seguidas</span></div><div><b>${subidas}</b><span>subidas de peso</span></div></div></div></header>${vCalendario()}
   ${S.sesiones.length ? `<div class="cuerpo dos"><section style="display:grid;gap:30px"><div><h2>Peso por ejercicio</h2><select id="ejg" aria-label="Ejercicio" style="margin-top:12px">${ids.map(id => `<option value="${esc(id)}" ${id === ejGraf ? 'selected' : ''}>${esc(info(id).n)}</option>`).join('')}</select><div class="graf" id="graf"></div></div>
   <div><h2>Días por semana</h2><div class="sem">${sem.map((l, i) => { const n = diasDistintos(enSemana(l)); return `<div><span>${i ? fecha(l) : 'Esta'}</span><i aria-hidden="true">${Array.from({ length: S.perfil.meta }, (_, j) => `<u class="${j < n ? 'x' : ''}"></u>`).join('')}</i><b>${n}</b></div>`; }).join('')}</div></div></section>
-  <section><h2>Historial</h2>${[...S.sesiones].reverse().slice(0, 60).map(s => `<details><summary>${fecha(s.t, { weekday: 'short', day: 'numeric', month: 'short' })}, Día ${s.dia}${s.orig ? ' original' : ''}, ${s.dur} min${s.ligera ? ', suave' : ''}</summary><ul>${s.ej.map(e => `<li><strong>${esc(e.n)}</strong>: ${e.s.map(q => serieTxt(e.id, q, true)).join(', ')}</li>`).join('')}</ul><button class="txt" data-a="borrar:${s.t}">Borrar este entreno</button></details>`).join('')}</section></div>`
+  <section><h2>Historial</h2>${[...S.sesiones].reverse().slice(0, 60).map(s => `<details><summary>${fecha(s.t, { weekday: 'short', day: 'numeric', month: 'short' })}, Día ${s.dia}${s.orig ? ' original' : ''}${s.dur ? `, ${s.dur} min` : ''}${s.de ? `, de ${esc(s.de)}` : ''}${s.ligera ? ', suave' : ''}</summary><ul>${s.ej.map(e => `<li><strong>${esc(e.n)}</strong>: ${e.s.map(q => serieTxt(e.id, q, true)).join(', ')}</li>`).join('')}</ul><button class="txt" data-a="borrar:${s.t}">Borrar este entreno</button></details>`).join('')}</section></div>`
       : `<div class="cuerpo"><section><h2>Aquí se va a ver tu progreso</h2><p style="margin:10px 0 18px;max-width:60ch">Cuando termines tu primer entreno aparecen tus pesos por ejercicio, los días que fuiste cada semana y el historial completo.</p><button class="pri" data-a="ver:entreno">Ir a entrenar</button></section></div>`}`;
 }
 function grafica(caja, pts, uni) {
@@ -448,7 +449,7 @@ function vPerfil() {
   ${vLogros()}</section>
   <section style="display:grid;gap:32px"><div><h2>Tus datos</h2><div class="campos"><label>Cómo te digo<input id="pnombre" maxlength="24" autocomplete="off" value="${esc(p.nombre)}"></label><label>Altura (m)<input id="paltura" inputmode="decimal" autocomplete="off" value="${esc(p.altura)}"></label><label>Días por semana<select id="pmeta">${[2, 3, 4, 5, 6].map(n => `<option ${n === p.meta ? 'selected' : ''}>${n}</option>`).join('')}</select></label></div></div>
   <div><h2>Ajustes</h2>${[['sonido', 'Sonido al terminar el descanso'], ['vibrar', 'Vibrar (en iPhone no funciona)'], ['pantalla', 'Pantalla encendida mientras entreno']].map(([k, t]) => `<label class="sw"><input type="checkbox" id="aj-${k}" ${S.ajustes[k] ? 'checked' : ''}>${t}</label>`).join('')}<button class="txt" data-a="probar">Probar el sonido</button></div>
-  <div><h2>Copia de seguridad</h2><p style="margin:6px 0 12px">${N.url ? 'Tu historial vive en este celular y se copia solo en tu Google.' : 'Todo se guarda solo en este celular y navegador. Si borras los datos del navegador se pierde, así que saca una copia.'}${S.copia ? ` Última: ${fecha(S.copia)}.` : ''}</p>${vNube()}<div class="fila" style="margin-top:16px"><button data-a="exportar">Sacar copia</button><button data-a="importar">Recuperar copia</button></div><button class="txt" data-a="reiniciar">Borrar todo y empezar de cero</button></div>
+  <div><h2>Copia de seguridad</h2><p style="margin:6px 0 12px">${N.url ? 'Tu historial vive en este celular y se copia solo en tu Google.' : 'Todo se guarda solo en este celular y navegador. Si borras los datos del navegador se pierde, así que saca una copia.'}${S.copia ? ` Última: ${fecha(S.copia)}.` : ''}</p>${vNube()}<div class="fila" style="margin-top:16px"><button data-a="exportar">Sacar copia</button><button data-a="importar">Recuperar o importar</button></div><button class="txt" data-a="reiniciar">Borrar todo y empezar de cero</button></div>
   ${APK ? '' : `<div><h2>Ponla como app</h2><p style="margin-top:6px"><strong>Android (Chrome):</strong> menú de tres puntos, luego Agregar a la pantalla principal.<br><strong>iPhone (Safari):</strong> botón Compartir, luego Agregar a inicio.</p></div>`}</section></div>`;
 }
 
@@ -570,7 +571,7 @@ const ACC = {
   exportar: () => { const t = JSON.stringify(S); abrir(`<h2>Sacar copia</h2><p>Guarda este archivo en Drive, iCloud o mándatelo por WhatsApp.</p><div class="fila"><button data-a="copiar-copia">Copiar como texto</button>${self === top && !APK ? '<button class="pri" data-a="bajar-copia">Descargar archivo</button>' : ''}</div><textarea id="tcopia" rows="4" readonly aria-label="Copia en texto" style="margin-top:14px;font-size:16px">${esc(t)}</textarea>`); },
   'copiar-copia': async () => { const ok = await copiar($('#tcopia').value); if (ok) { S.copia = Date.now(); cerrar(); pinta(); aviso('Copiada. Pégala en un lugar seguro.'); } else { $('#tcopia').select(); } },
   'bajar-copia': () => { const a = document.createElement('a'), d = new Date(); a.href = URL.createObjectURL(new Blob([$('#tcopia').value], { type: 'application/json' })); a.download = `mi-gym-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); S.copia = Date.now(); cerrar(); pinta(); },
-  importar: () => abrir(`<h2>Recuperar copia</h2><p>Esto reemplaza lo que hay ahora en este celular.</p><div class="col"><label>Archivo<input type="file" id="farch" accept=".json,application/json" style="margin-top:5px"></label><label>O pega el texto<textarea id="timp" rows="4" style="margin-top:5px"></textarea></label></div><div class="fila"><button data-a="cerrar">Cancelar</button><button class="pri" data-a="recuperar">Recuperar</button></div>`),
+  importar: () => abrir(`<h2>Recuperar copia</h2><p>Una copia de esta app reemplaza lo que hay en este celular. Un historial de GymRun que yo te prepare se suma, sin borrar nada.</p><div class="col"><label>Archivo<input type="file" id="farch" accept=".json,application/json" style="margin-top:5px"></label><label>O pega el texto<textarea id="timp" rows="4" style="margin-top:5px"></textarea></label></div><div class="fila"><button data-a="cerrar">Cancelar</button><button class="pri" data-a="recuperar">Recuperar</button></div>`),
   recuperar: async () => {
     try { const f = $('#farch').files[0]; restaurar(JSON.parse(f ? await f.text() : $('#timp').value)); }
     catch { aviso('Eso no parece una copia de esta app. No cambié nada.'); cerrar(); }
@@ -583,10 +584,26 @@ const ACC = {
   'borrar-todo': () => { const antes = S; S = nuevo(); cerrar(); pintarReloj(); pinta(); aviso('Todo borrado', 0, () => { S = antes; }); }
 };
 function restaurar(d) {
+  if (d?.historial === 1) return agregarHistorial(d);
   const serie = s => s && (s.k === null || Number.isFinite(s.k)) && Number.isFinite(s.r);
   if (d?.v !== 1 || !Array.isArray(d.sesiones) || !d.sesiones.every(s => Number.isFinite(s.t) && Number.isFinite(s.dur) && DIAS[s.dia] && Array.isArray(s.ej) && s.ej.every(e => Array.isArray(e.s) && e.s.every(serie))) || (d.perfil?.medidas || []).some(m => !Number.isFinite(m.t)) || Object.values(d.plan || {}).some(p => !p.every(serie))) throw new Error('Esa copia no se pudo leer. No cambié nada.');
   const antes = S; S = completa(d); S.actual = null; S.reloj = null; S.chat = []; S.perfil.meta = Math.min(6, Math.max(2, +S.perfil.meta || 6));
   cerrar(); pintarReloj(); pinta(); aviso('Copia recuperada', 0, () => { S = antes; });
+}
+// Historial de otra app: se suma a lo que ya hay, sin reemplazar nada.
+function agregarHistorial(d) {
+  const mal = () => { throw new Error('Ese historial no se pudo leer. No cambié nada.'); };
+  const bien = s => Number.isFinite(s.t) && Number.isFinite(s.dur) && DIAS[s.dia] && Array.isArray(s.ej) && s.ej.every(e => typeof e.id === 'string' && typeof e.n === 'string' && Array.isArray(e.s) && e.s.every(q => (q.k === null || Number.isFinite(q.k)) && Number.isFinite(q.r)));
+  if (!Array.isArray(d.sesiones) || !d.sesiones.every(bien)) mal();
+  const propios = { ...S.propios };
+  for (const [id, x] of Object.entries(d.propios || {})) {
+    if (!/^gr-[\w-]+$/.test(id) || typeof x?.n !== 'string' || !['peso', 'lado', 'mano', 'cuerpo'].includes(x.tipo)) mal();
+    propios[id] = { n: x.n.slice(0, 60), tipo: x.tipo, s: [[null, 10], [null, 10], [null, 10]], d: 90, paso: x.tipo === 'cuerpo' ? 0 : 2.5, tope: 10, pri: 2, z: [], alt: [], pal: [llano(x.n)], tip: '' };
+  }
+  const ya = new Set(S.sesiones.map(s => s.t)), nuevas = d.sesiones.filter(s => !ya.has(s.t)).map(s => ({ t: s.t, dur: s.dur, dia: +s.dia, ej: s.ej, subidas: 0, de: String(d.de || 'otra app').slice(0, 30) }));
+  const antes = { sesiones: S.sesiones, propios: S.propios };
+  S.propios = propios; S.sesiones = [...S.sesiones, ...nuevas].sort((a, b) => a.t - b.t);
+  cerrar(); pinta(); aviso(nuevas.length ? `Agregué ${nuevas.length} ${nuevas.length === 1 ? 'entreno' : 'entrenos'} a tu historial` : 'Ese historial ya estaba', 0, () => Object.assign(S, antes));
 }
 function hacer(s) {
   const c = s.indexOf(':'), k = c < 0 ? s : s.slice(0, c), v = c < 0 ? [] : ['paso', 'ed'].includes(k) ? s.slice(c + 1).split(':') : [s.slice(c + 1)];
