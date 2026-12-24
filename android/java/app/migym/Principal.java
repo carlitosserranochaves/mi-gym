@@ -79,6 +79,7 @@ public class Principal extends Activity {
         if (r.endsWith(".js")) return "text/javascript";
         if (r.endsWith(".css")) return "text/css";
         if (r.endsWith(".png")) return "image/png";
+        if (r.endsWith(".webp")) return "image/webp";
         if (r.endsWith(".woff2")) return "font/woff2";
         return "text/plain";
     }

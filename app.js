@@ -363,6 +363,12 @@ function barraOlimpica(k) {
   <figcaption aria-hidden="true"><span>Izquierda<b>${t}</b></span><span>Total en discos<b>${num(k * 2)} kg</b></span><span>Derecha<b>${t}</b></span></figcaption>${q > .01 ? `<p class="dim">Faltan ${num(q)} kg por lado que no salen con los discos del gym.</p>` : ''}</figure>`;
 }
 
+// Alterna las dos posiciones del ejercicio.
+function dibujo(id) {
+  const d = DIBUJOS[id] || DIBUJOS[base(id)];
+  return d ? `<div class="dibujo" role="img" aria-label="Dibujo: ${esc(info(id).n)}"><img src="dibujos/${d}-1.webp" alt=""><img src="dibujos/${d}-2.webp" alt=""></div>` : '';
+}
+
 /* ---------- Vistas ---------- */
 let vista = ['entreno', 'ayuda', 'avances', 'perfil'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'entreno', ejGraf = '';
 const SECC = [['entreno', 'Entreno', 'M3 9v6M6.5 6v12M17.5 6v12M21 9v6M6.5 12h11'], ['ayuda', 'Ayuda', 'M4 5h16v11H10l-5 4v-4H4zM9 10.5h6'], ['avances', 'Avances', 'M4 19h16M5 15l5-5 4 3 6-7'], ['perfil', 'Perfil', 'M12 12a4 4 0 100-8 4 4 0 000 8zM4.5 20c1-4 4-5 7.5-5s6.500 1 7.500 5']];
@@ -378,13 +384,13 @@ function vEntreno() {
   <div class="dias" role="group" aria-label="Elegir día">${[1, 2, 3, 4, 5, 6].map(d => `<button id="d${d}" data-a="dia:${d}" aria-pressed="${d === a.dia}" style="--c:${COLOR[d]}" class="${sem.has(d) ? 'hecho' : ''}" aria-label="Día ${d}, ${DIAS[d].n}${sem.has(d) ? ', hecho esta semana' : ''}">${d}</button>`).join('')}</div>
   <div class="cual" role="group" aria-label="Qué rutina hacer"><button id="va" data-a="version:a" aria-pressed="${!esOrig(a.dia)}">Ajustada</button><button id="vo" data-a="version:o" aria-pressed="${esOrig(a.dia)}">Mi original</button></div>
   <div class="barra"><i style="width:${tot ? h / tot * 100 : 0}%"></i></div></div></header>
-  <div class="cuerpo dos"><section class="act">${!h && !sesDe(hoy0()).length && !planDe(hoy0()).n ? `<p class="nota" style="margin:0 0 16px">${planDe(hoy0()).mio ? 'Hoy marcaste descanso.' : 'Llevas 6 días seguidos: hoy toca descansar.'} Si entrenas igual, queda guardado normal.</p>` : ''}<h2>${esc(x.n)}</h2>
-  ${x.tipo === 'lado' && s.k != null ? barraOlimpica(s.k) : ''}
+  <div class="cuerpo dos"><section class="act">${!h && !sesDe(hoy0()).length && !planDe(hoy0()).n ? `<p class="nota" style="margin:0 0 16px">${planDe(hoy0()).mio ? 'Hoy marcaste descanso.' : 'Llevas 6 días seguidos: hoy toca descansar.'} Si entrenas igual, queda guardado normal.</p>` : ''}<h2>${esc(x.n)}</h2>${dibujo(it.id)}
   ${su && !it.sets.some(q => q.ok) ? `<p class="nota">Subiste: la vez pasada hiciste ${num(su.r)} con ${num(su.de)}. Hoy vas por ${num(su.a)} kg.</p>` : ''}
   ${it.salt ? '<p class="nota">Saltado por hoy.</p><button class="hecha pri" data-a="volver" style="margin-top:12px">Sí lo voy a hacer</button>' : `
   <div class="marca" ${pesa ? '' : 'style="grid-template-columns:1fr"'}>${pesa ? campo('k', UNI[x.tipo].replace(/^\w/, c => c.toUpperCase()), s.k, 'k') : ''}${campo('r', x.tipo === 'tiempo' ? 'Minutos' : 'Repeticiones', s.r, 'r')}</div>
   ${x.tipo === 'tiempo' && !s.ok ? `<button class="hecha pri" id="hecha" data-a="cardio">Empezar ${s.r} min</button><button class="txt" data-a="hecha">Ya la hice, marcar</button>` : `<button class="hecha pri" id="hecha" data-a="hecha">${s.ok ? 'Guardar cambio' : `Serie ${a.s + 1} hecha`}</button>`}
   ${libre ? '<p class="dim" style="margin-top:8px">0 kg de ayuda: esta va sin máquina.</p>' : ''}`}
+  ${x.tipo === 'lado' && s.k != null ? barraOlimpica(s.k) : ''}
   <ol class="series">${it.sets.map((q, i) => `<li class="${q.ok ? 'si' : ''} ${i === a.s && !it.salt ? 'hoy' : ''}"><button id="s${i}" data-a="serie:${i}" aria-label="Serie ${i + 1}: ${serieTxt(it.id, q)}${q.ok ? ', hecha' : ''}"><span class="ok">${CHULO}</span><span>${serieTxt(it.id, q)}</span><small>${ant?.s[i] ? 'antes ' + (pesa ? num(ant.s[i].k) + '×' : '') + ant.s[i].r : ''}</small></button></li>`).join('')}</ol>
   <p class="tip">${esc(x.tip)}</p>
   <div class="fila acc"><button data-a="ocupada">Máquina ocupada</button><button data-a="ver:ayuda">Me pasó algo</button><button data-a="mas-ej">Más opciones</button></div></section>
@@ -450,7 +456,7 @@ function vPerfil() {
   <section style="display:grid;gap:32px"><div><h2>Tus datos</h2><div class="campos"><label>Cómo te digo<input id="pnombre" maxlength="24" autocomplete="off" value="${esc(p.nombre)}"></label><label>Altura (m)<input id="paltura" inputmode="decimal" autocomplete="off" value="${esc(p.altura)}"></label><label>Días por semana<select id="pmeta">${[2, 3, 4, 5, 6].map(n => `<option ${n === p.meta ? 'selected' : ''}>${n}</option>`).join('')}</select></label></div></div>
   <div><h2>Ajustes</h2>${[['sonido', 'Sonido al terminar el descanso'], ['vibrar', 'Vibrar (en iPhone no funciona)'], ['pantalla', 'Pantalla encendida mientras entreno']].map(([k, t]) => `<label class="sw"><input type="checkbox" id="aj-${k}" ${S.ajustes[k] ? 'checked' : ''}>${t}</label>`).join('')}<button class="txt" data-a="probar">Probar el sonido</button></div>
   <div><h2>Copia de seguridad</h2><p style="margin:6px 0 12px">${N.url ? 'Tu historial vive en este celular y se copia solo en tu Google.' : 'Todo se guarda solo en este celular y navegador. Si borras los datos del navegador se pierde, así que saca una copia.'}${S.copia ? ` Última: ${fecha(S.copia)}.` : ''}</p>${vNube()}<div class="fila" style="margin-top:16px"><button data-a="exportar">Sacar copia</button><button data-a="importar">Recuperar o importar</button></div><button class="txt" data-a="reiniciar">Borrar todo y empezar de cero</button></div>
-  ${APK ? '' : `<div><h2>Ponla como app</h2><p style="margin-top:6px"><strong>Android (Chrome):</strong> menú de tres puntos, luego Agregar a la pantalla principal.<br><strong>iPhone (Safari):</strong> botón Compartir, luego Agregar a inicio.</p></div>`}</section></div>`;
+  ${APK ? '' : `<div><h2>Ponla como app</h2><p style="margin-top:6px"><strong>Android (Chrome):</strong> menú de tres puntos, luego Agregar a la pantalla principal.<br><strong>iPhone (Safari):</strong> botón Compartir, luego Agregar a inicio.</p></div>`}<p class="dim">Dibujos de los ejercicios: <a href="https://github.com/everkinetic/data" target="_blank" rel="noopener">Everkinetic</a>, licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-SA 4.0</a>, recortados y sin fondo.</p></section></div>`;
 }
 
 function pinta() {

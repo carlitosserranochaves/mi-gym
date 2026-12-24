@@ -143,3 +143,8 @@ dialog.fiesta .suben{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:
 dialog h2:focus{outline:0}
 .cal svg{width:22px;fill:none;stroke:var(--dim);stroke-width:2;stroke-linejoin:round}.det .gris{background:var(--bg);color:var(--ink);border:1.5px solid var(--line)}
 .pasos{padding-left:24px;margin:14px 0;display:grid;gap:10px}.pasos a{color:var(--redtx);font-weight:600}
+.dibujo{position:relative;height:clamp(120px,19vh,200px);margin-top:10px}.dibujo img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.dibujo img+img{opacity:0;animation:pose 2.4s steps(1,end) infinite}.dibujo img:first-child{animation:pose 2.4s steps(1,end) -1.2s infinite}@keyframes pose{0%{opacity:1}50%{opacity:0}}
+@media(prefers-color-scheme:dark){.dibujo img{filter:invert(1)}}:root[data-theme=light] .dibujo img{filter:none}:root[data-theme=dark] .dibujo img{filter:invert(1)}
+@media(prefers-reduced-motion:reduce){.dibujo img+img{display:none}.dibujo img:first-child{animation:none}}
+.dim a{color:var(--redtx)}

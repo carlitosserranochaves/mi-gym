@@ -4,10 +4,10 @@
 set -euo pipefail
 COMPILA=$1 RECURSOS=$2 LLAVE=$3 CLAVE=$4 SALIDA=$5
 A=$(cd "$(dirname "$0")" && pwd); R=$(dirname "$A"); T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
-VERSION=${VERSION:-2}
+VERSION=${VERSION:-3}
 mkdir -p "$T/assets/www/google" "$T/gen" "$T/clases"
 cp "$R"/{index.html,estilos.css,datos.js,ayuda.js,nube.js,app.js,manifest.webmanifest} "$T/assets/www/"
-cp -r "$R/fuentes" "$R/iconos" "$T/assets/www/"; cp "$R/google/copia.gs" "$T/assets/www/google/"
+cp -r "$R/fuentes" "$R/iconos" "$R/dibujos" "$T/assets/www/"; cp "$R/google/copia.gs" "$T/assets/www/google/"
 aapt2 compile --dir "$A/res" -o "$T/res.zip"
 aapt2 link -o "$T/base.apk" -I "$RECURSOS" --manifest "$A/AndroidManifest.xml" "$T/res.zip" -A "$T/assets" --java "$T/gen" \
   --min-sdk-version 26 --target-sdk-version 34 --version-code "$VERSION" --version-name "1.$VERSION"
