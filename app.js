@@ -121,23 +121,66 @@ const FRASES = {
   fin: ['¡Qué chévere entreno!', '¡Lo lograste!', '¡Bacano, día completo!', '¡Así se hace!']
 };
 const DISCOS = ['#c4122f', '#1557b0', '#f0b400', '#1f7a3d'];
+// Cada logro: [marca del disco, nombre, ¿ganado?, cuánto llevas, meta]
 function logros() {
-  const n = S.sesiones.length, r = racha(), subidas = S.sesiones.reduce((a, s) => a + (s.subidas || 0), 0);
-  const abs = S.sesiones.filter(s => s.ej.some(e => info(e.id).z.includes('abdomen'))).length;
-  const llena = S.sesiones.some(s => diasDistintos(enSemana(lunes(s.t))) >= S.perfil.meta);
-  return [['1', 'Primer entreno', n >= 1], ['10', '10 entrenos', n >= 10], ['50', '50 entrenos', n >= 50], ['100', '100 entrenos', n >= 100],
-    [S.perfil.meta + 'd', 'Semana completa', llena], ['4s', '4 semanas seguidas', r >= 4], ['+1', 'Primera subida de peso', subidas >= 1], ['+25', '25 subidas de peso', subidas >= 25], ['12', '12 días de abdomen', abs >= 12]];
+  const ss = S.sesiones, n = ss.length, ej = ss.flatMap(s => s.ej), sets = ej.flatMap(e => e.s.map(q => ({ id: e.id, ...q })));
+  const subidas = ss.reduce((a, s) => a + (s.subidas || 0), 0);
+  const con = z => ss.filter(s => s.ej.some(e => info(e.id).z.includes(z))).length;
+  const hizo = id => ss.filter(s => s.ej.some(e => e.id === id)).length;
+  const tope = (...ids) => Math.max(0, ...sets.filter(q => ids.includes(q.id)).map(q => q.k || 0));
+  const sinAyuda = sets.some(q => q.id.startsWith('dominadas') && q.k === 0) ? 1 : 0;
+  // Semanas seguidas y días seguidos: se cuenta la mejor marca, para que un logro ganado no se pierda.
+  const mejorRacha = (claves, salto) => { let m = 0, c = 0, ant; claves.forEach(t => { c = ant != null && Math.round((t - ant) / salto) === 1 ? c + 1 : 1; ant = t; m = Math.max(m, c); }); return m; };
+  const unicos = f => [...new Set(ss.map(f))].sort((a, b) => a - b);
+  const sem = mejorRacha(unicos(s => +lunes(s.t)), 7 * 864e5), seguidos = mejorRacha(unicos(s => new Date(s.t).setHours(0, 0, 0, 0)), 864e5);
+  const semanas = unicos(s => +lunes(s.t)), llenas = semanas.filter(l => diasDistintos(enSemana(new Date(l))) >= S.perfil.meta).length;
+  const distintos = new Set(ss.map(s => s.dia)).size;
+  const kg = S.perfil.medidas.filter(m => m.kg), sube = kg.length > 1 ? Math.round((Math.max(...kg.map(m => m.kg)) - kg[0].kg) * 10) / 10 : 0;
+  const ton = Math.floor(sets.reduce((a, q) => { const t = info(q.id).tipo; return a + (t === 'asist' || !q.k ? 0 : q.k * q.r * (t === 'lado' || t === 'mano' ? 2 : 1)); }, 0) / 1000);
+  const L = (marca, nombre, llevo, meta) => [marca, nombre, llevo >= meta, Math.min(llevo, meta), meta];
+  return [
+    L('1', 'Primer entreno', n, 1), L('5', '5 entrenos', n, 5), L('10', '10 entrenos', n, 10), L('25', '25 entrenos', n, 25), L('50', '50 entrenos', n, 50), L('100', '100 entrenos', n, 100), L('200', '200 entrenos', n, 200),
+    L('1-6', 'Vuelta completa del Día 1 al 6', distintos, 6), L(S.perfil.meta + 'd', 'Semana completa', llenas, 1), L('x4', '4 semanas completas', llenas, 4), L('6s', '6 días seguidos', seguidos, 6),
+    L('2s', '2 semanas seguidas', sem, 2), L('4s', '4 semanas seguidas', sem, 4), L('8s', '8 semanas seguidas', sem, 8), L('12s', '3 meses sin parar', sem, 12), L('26s', 'Medio año sin parar', sem, 26), L('52s', 'Un año sin parar', sem, 52),
+    L('+1', 'Primera subida de peso', subidas, 1), L('+10', '10 subidas de peso', subidas, 10), L('+25', '25 subidas de peso', subidas, 25), L('+50', '50 subidas de peso', subidas, 50), L('+100', '100 subidas de peso', subidas, 100),
+    L('100', '100 series', sets.length, 100), L('500', '500 series', sets.length, 500), L('1k', '1.000 series', sets.length, 1000), L('5k', '5.000 series', sets.length, 5000),
+    L('10t', '10 toneladas levantadas', ton, 10), L('100t', '100 toneladas levantadas', ton, 100), L('500t', '500 toneladas levantadas', ton, 500),
+    L('DOM', 'Dominada sin ayuda', sinAyuda, 1), L('20', 'Banca: 20 kg por lado', tope('banca'), 20), L('30', 'Banca: 30 kg por lado', tope('banca'), 30), L('50', 'Prensa: 50 kg por lado', tope('prensa'), 50), L('80', 'Prensa: 80 kg por lado', tope('prensa'), 80),
+    L('P10', '10 días de pierna, sin saltártela', con('cuadriceps'), 10), L('P50', '50 días de pierna', con('cuadriceps'), 50), L('12', '12 días de abdomen', con('abdomen'), 12), L('50', '50 días de abdomen', con('abdomen'), 50),
+    L('C10', '10 caminatas, con todo y pereza', hizo('caminata'), 10), L('kg', '4 pesajes anotados', kg.length, 4), L('+2', 'Subiste 2 kg de peso', sube, 2), L('+5', 'Subiste 5 kg de peso', sube, 5)
+  ];
 }
 
 /* ---------- Cronómetro ---------- */
 let audio, bloqueo;
+// Dentro del APK existe "Android", que pone las notificaciones.
+const APK = window.Android || null;
+let programado = 0, rotulo = '';
+function avisoAndroid() {
+  if (!APK) return;
+  const r = S.reloj, fin = r ? r.fin : 0, txt = r ? r.txt : '';
+  if (fin === programado && txt === rotulo) return;
+  if (fin > Date.now()) APK.descanso(String(fin), r.cardio ? 'Cardio' : 'Descanso', r.cardio ? txt : 'Sigue: ' + txt);
+  else if (programado > Date.now()) APK.cancelar();
+  // Si el tiempo ya pasó solo, no se cancela: la alarma es la que avisa.
+  programado = fin; rotulo = txt;
+}
+// Botón atrás de Android.
+function atras() {
+  if ($('#modal').open) { cerrar(); return true; }
+  if ($('#reloj').classList.contains('grande')) { $('#reloj').classList.remove('grande'); return true; }
+  if (vista !== 'entreno') { ver('entreno'); return true; }
+  return false;
+}
 function despertarAudio() { try { audio ??= new (window.AudioContext || window.webkitAudioContext)(); if (audio.state !== 'running') audio.resume(); } catch { } }
 function pito() {
+  if (APK && document.hidden) return; // en segundo plano avisa la notificación
   if (S.ajustes.vibrar && navigator.vibrate) navigator.vibrate([300, 120, 300, 120, 500]);
   if (!S.ajustes.sonido || !audio) return;
   try { [0, .22, .44].forEach((t, i) => { const o = audio.createOscillator(), g = audio.createGain(), a = audio.currentTime + t; o.type = 'square'; o.frequency.value = i === 2 ? 1175 : 880; g.gain.setValueAtTime(.18, a); g.gain.exponentialRampToValueAtTime(.001, a + .2); o.connect(g).connect(audio.destination); o.start(a); o.stop(a + .21); }); } catch { }
 }
 async function pantalla() {
+  if (APK) return APK.pantalla(!!(S.ajustes.pantalla && A()?.ini));
   try {
     if (S.ajustes.pantalla && A()?.ini && document.visibilityState === 'visible') { if (!bloqueo || bloqueo.released) bloqueo = await navigator.wakeLock?.request('screen'); }
     else if (bloqueo) { await bloqueo.release(); bloqueo = null; }
@@ -157,6 +200,7 @@ function pintarReloj() {
 }
 function tic() {
   const r = S.reloj;
+  avisoAndroid();
   if (A()?.ini && $('#lleva')) $('#lleva').textContent = Math.max(0, Math.floor((Date.now() - A().ini) / 60000)) + ' min';
   if (!r || !$('#seg')) return;
   const q = (r.fin - Date.now()) / 1000, s = Math.ceil(q);
@@ -390,6 +434,10 @@ function graficas() {
 }
 addEventListener('resize', graficas);
 
+function vLogros() {
+  const l = logros(), van = l.filter(x => x[2]).length;
+  return `<div><h2>Logros</h2><p class="dim" style="margin-top:4px">Llevas ${van} de ${l.length}.</p><div class="logros">${l.map((x, i) => `<div class="${x[2] ? 'g' : ''} ${i % 4 === 2 ? 'y' : ''}" style="--c:${DISCOS[i % 4]}"><i aria-hidden="true">${x[0]}</i>${x[1]}${x[2] ? '' : `<span class="dim"><br>${x[4] > 1 ? `vas ${num(x[3])} de ${x[4]}` : 'falta'}</span>`}</div>`).join('')}</div></div>`;
+}
 function vPerfil() {
   const p = S.perfil, m = p.medidas.at(-1), pr = p.medidas.find(x => x.kg), ul = [...p.medidas].reverse().find(x => x.kg), dif = pr && ul && pr !== ul ? ul.kg - pr.kg : null;
   return `<header class="top"><div><h1>${p.nombre ? esc(p.nombre) : 'Tu perfil'}</h1><p>Meta: ganar músculo y marcar el abdomen, sin afán.</p>
@@ -397,11 +445,11 @@ function vPerfil() {
   <div class="cuerpo dos"><section style="display:grid;gap:32px"><div><h2>Cómo vas</h2><p class="dim" style="margin-top:6px">Pésate una vez por semana, en ayunas. Subir entre 0,2 y 0,4 kg por semana es buen ritmo para ganar músculo sin llenarte de grasa.</p>
   <form id="fmed"><div class="campos"><label>Peso (kg)<input id="mkg" inputmode="decimal" autocomplete="off"></label><label>Cintura (cm)<input id="mcm" inputmode="decimal" autocomplete="off"></label></div><button class="pri" style="margin-top:12px;width:100%">Guardar medida de hoy</button></form>
   <div class="graf" id="grafp"></div>${m ? `<details><summary>Medidas guardadas (${p.medidas.length})</summary><ul>${[...p.medidas].reverse().map(x => `<li>${fecha(x.t, { day: 'numeric', month: 'short', year: 'numeric' })}: ${[x.kg && num(x.kg) + ' kg', x.cm && 'cintura ' + num(x.cm) + ' cm'].filter(Boolean).join(', ')} <button class="txt" data-a="bmed:${x.t}">Borrar</button></li>`).join('')}</ul></details>` : ''}</div>
-  <div><h2>Logros</h2><div class="logros">${logros().map((l, i) => `<div class="${l[2] ? 'g' : ''} ${i % 4 === 2 ? 'y' : ''}" style="--c:${DISCOS[i % 4]}"><i aria-hidden="true">${l[0]}</i>${l[1]}${l[2] ? '' : '<span class="dim"> (falta)</span>'}</div>`).join('')}</div></div></section>
+  ${vLogros()}</section>
   <section style="display:grid;gap:32px"><div><h2>Tus datos</h2><div class="campos"><label>Cómo te digo<input id="pnombre" maxlength="24" autocomplete="off" value="${esc(p.nombre)}"></label><label>Altura (m)<input id="paltura" inputmode="decimal" autocomplete="off" value="${esc(p.altura)}"></label><label>Días por semana<select id="pmeta">${[2, 3, 4, 5, 6].map(n => `<option ${n === p.meta ? 'selected' : ''}>${n}</option>`).join('')}</select></label></div></div>
   <div><h2>Ajustes</h2>${[['sonido', 'Sonido al terminar el descanso'], ['vibrar', 'Vibrar (en iPhone no funciona)'], ['pantalla', 'Pantalla encendida mientras entreno']].map(([k, t]) => `<label class="sw"><input type="checkbox" id="aj-${k}" ${S.ajustes[k] ? 'checked' : ''}>${t}</label>`).join('')}<button class="txt" data-a="probar">Probar el sonido</button></div>
   <div><h2>Copia de seguridad</h2><p style="margin:6px 0 12px">${N.url ? 'Tu historial vive en este celular y se copia solo en tu Google.' : 'Todo se guarda solo en este celular y navegador. Si borras los datos del navegador se pierde, así que saca una copia.'}${S.copia ? ` Última: ${fecha(S.copia)}.` : ''}</p>${vNube()}<div class="fila" style="margin-top:16px"><button data-a="exportar">Sacar copia</button><button data-a="importar">Recuperar copia</button></div><button class="txt" data-a="reiniciar">Borrar todo y empezar de cero</button></div>
-  <div><h2>Ponla como app</h2><p style="margin-top:6px"><strong>Android (Chrome):</strong> menú de tres puntos, luego Agregar a la pantalla principal.<br><strong>iPhone (Safari):</strong> botón Compartir, luego Agregar a inicio.</p></div></section></div>`;
+  ${APK ? '' : `<div><h2>Ponla como app</h2><p style="margin-top:6px"><strong>Android (Chrome):</strong> menú de tres puntos, luego Agregar a la pantalla principal.<br><strong>iPhone (Safari):</strong> botón Compartir, luego Agregar a inicio.</p></div>`}</section></div>`;
 }
 
 function pinta() {
@@ -410,6 +458,7 @@ function pinta() {
   // En Entreno toda la pantalla toma el color del día.
   const color = vista === 'entreno' ? COLOR[A().dia] : COLOR[2];
   document.documentElement.style.setProperty('--red', color); $('meta[name=theme-color]').content = color;
+  APK?.color(color);
   $('#nav').innerHTML = SECC.map(([id, n, p]) => `<button data-a="ver:${id}" ${id === vista ? 'aria-current="page"' : ''}>${icono(p)}${n}</button>`).join('');
   $('#vista').innerHTML = { entreno: vEntreno, ayuda: vAyuda, avances: vAvances, perfil: vPerfil }[vista]();
   if (foco) document.getElementById(foco)?.focus({ preventScroll: true });
@@ -442,7 +491,7 @@ function resumen(pregunta) {
     ...(a ? a.items.map(i => `- ${info(i.id).n}${i.salt ? ' (saltado)' : ''}: ${i.sets.map(s => serieTxt(i.id, s, true) + (s.ok ? ' ✓' : '')).join(', ')}`) : []),
     ses.length ? '\nÚltimos entrenos:' : '', ...ses.map(s => `- ${fecha(s.t)}, Día ${s.dia}, ${s.dur} min: ${s.ej.map(e => { const m = mejorSerie(e.id, e.s) || e.s[0]; return e.n + ' ' + serieTxt(e.id, m, true); }).join('; ')}`)].filter((l, i) => l || i === 1).join('\n');
 }
-async function copiar(t) { try { await navigator.clipboard.writeText(t); return true; } catch { return false; } }
+async function copiar(t) { if (APK) { APK.copiar(t); return true; } try { await navigator.clipboard.writeText(t); return true; } catch { return false; } }
 function preguntarClaude() {
   const t = resumen(ultima);
   abrir(`<h2>Preguntarle a Claude</h2><label>Tu pregunta con la rutina incluida<textarea id="tclaude" rows="9" style="margin-top:6px;font-weight:400">${esc(t)}</textarea></label><p class="dim" style="margin-top:8px">Al tocar el botón se copia y se abre Claude. Si no aparece escrita, mantén el dedo en el chat y pega.</p>
@@ -518,7 +567,7 @@ const ACC = {
   borrar: t => { const i = S.sesiones.findIndex(s => s.t === +t); if (i < 0) return; const [x] = S.sesiones.splice(i, 1); pinta(); aviso('Entreno borrado', 0, () => S.sesiones.splice(i, 0, x)); },
   bmed: t => { const l = S.perfil.medidas, i = l.findIndex(m => m.t === +t); if (i < 0) return; const [x] = l.splice(i, 1); pinta(); aviso('Medida borrada', 0, () => l.splice(i, 0, x)); },
   probar: () => { despertarAudio(); setTimeout(pito, 80); },
-  exportar: () => { const t = JSON.stringify(S); abrir(`<h2>Sacar copia</h2><p>Guarda este archivo en Drive, iCloud o mándatelo por WhatsApp.</p><div class="fila"><button data-a="copiar-copia">Copiar como texto</button>${self === top ? '<button class="pri" data-a="bajar-copia">Descargar archivo</button>' : ''}</div><textarea id="tcopia" rows="4" readonly aria-label="Copia en texto" style="margin-top:14px;font-size:16px">${esc(t)}</textarea>`); },
+  exportar: () => { const t = JSON.stringify(S); abrir(`<h2>Sacar copia</h2><p>Guarda este archivo en Drive, iCloud o mándatelo por WhatsApp.</p><div class="fila"><button data-a="copiar-copia">Copiar como texto</button>${self === top && !APK ? '<button class="pri" data-a="bajar-copia">Descargar archivo</button>' : ''}</div><textarea id="tcopia" rows="4" readonly aria-label="Copia en texto" style="margin-top:14px;font-size:16px">${esc(t)}</textarea>`); },
   'copiar-copia': async () => { const ok = await copiar($('#tcopia').value); if (ok) { S.copia = Date.now(); cerrar(); pinta(); aviso('Copiada. Pégala en un lugar seguro.'); } else { $('#tcopia').select(); } },
   'bajar-copia': () => { const a = document.createElement('a'), d = new Date(); a.href = URL.createObjectURL(new Blob([$('#tcopia').value], { type: 'application/json' })); a.download = `mi-gym-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); S.copia = Date.now(); cerrar(); pinta(); },
   importar: () => abrir(`<h2>Recuperar copia</h2><p>Esto reemplaza lo que hay ahora en este celular.</p><div class="col"><label>Archivo<input type="file" id="farch" accept=".json,application/json" style="margin-top:5px"></label><label>O pega el texto<textarea id="timp" rows="4" style="margin-top:5px"></textarea></label></div><div class="fila"><button data-a="cerrar">Cancelar</button><button class="pri" data-a="recuperar">Recuperar</button></div>`),
@@ -569,7 +618,7 @@ addEventListener('hashchange', () => { const v = location.hash.slice(1); if (SEC
 if (A() && !hechas()) empezarDia(toca() === A().dia ? A().dia : toca());
 pinta(); pintarReloj(); pantalla();
 if (A()?.ini && Date.now() - A().ini > 8 * 3600e3) abrir(`<h2>Dejaste un entreno a medias</h2><p>Día ${A().dia}, del ${fecha(A().ini)}, con ${hechas()} series hechas.</p><div class="col"><button class="pri" data-a="guardar-fin">Guardarlo</button><button data-a="cerrar">Seguirlo ahora</button><button data-a="descartar:${toca()}">Borrarlo</button></div>`);
-if (self === top && 'serviceWorker' in navigator && location.protocol === 'https:') {
+if (!APK && self === top && 'serviceWorker' in navigator && location.protocol === 'https:') {
   const habia = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.register('sw.js').then(r => document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') r.update().catch(() => { }); })).catch(() => { });
   // Versión nueva: recarga al abrir, o la próxima vez que salgas de la app. Lo marcado ya está guardado.
