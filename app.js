@@ -15,7 +15,7 @@ const completa = d => { const b = nuevo(); return { ...b, ...d, perfil: { ...b.p
 let S = nuevo(), sinGuardar = false;
 try { const d = JSON.parse(localStorage.getItem(LLAVE)); if (d && d.v === 1) S = completa(d); } catch { sinGuardar = true; }
 function guardar() {
-  try { localStorage.setItem(LLAVE, JSON.stringify(S)); }
+  try { localStorage.setItem(LLAVE, JSON.stringify(S)); avisaNube(); }
   catch { if (!sinGuardar) { sinGuardar = true; aviso('Este navegador no deja guardar. Tus datos se pierden al cerrar.'); } }
 }
 
@@ -400,7 +400,7 @@ function vPerfil() {
   <div><h2>Logros</h2><div class="logros">${logros().map((l, i) => `<div class="${l[2] ? 'g' : ''} ${i % 4 === 2 ? 'y' : ''}" style="--c:${DISCOS[i % 4]}"><i aria-hidden="true">${l[0]}</i>${l[1]}${l[2] ? '' : '<span class="dim"> (falta)</span>'}</div>`).join('')}</div></div></section>
   <section style="display:grid;gap:32px"><div><h2>Tus datos</h2><div class="campos"><label>Cómo te digo<input id="pnombre" maxlength="24" autocomplete="off" value="${esc(p.nombre)}"></label><label>Altura (m)<input id="paltura" inputmode="decimal" autocomplete="off" value="${esc(p.altura)}"></label><label>Días por semana<select id="pmeta">${[2, 3, 4, 5, 6].map(n => `<option ${n === p.meta ? 'selected' : ''}>${n}</option>`).join('')}</select></label></div></div>
   <div><h2>Ajustes</h2>${[['sonido', 'Sonido al terminar el descanso'], ['vibrar', 'Vibrar (en iPhone no funciona)'], ['pantalla', 'Pantalla encendida mientras entreno']].map(([k, t]) => `<label class="sw"><input type="checkbox" id="aj-${k}" ${S.ajustes[k] ? 'checked' : ''}>${t}</label>`).join('')}<button class="txt" data-a="probar">Probar el sonido</button></div>
-  <div><h2>Copia de seguridad</h2><p style="margin:6px 0 12px">Todo se guarda solo en este celular y navegador. Si borras los datos del navegador se pierde, así que saca una copia de vez en cuando.${S.copia ? ` Última: ${fecha(S.copia)}.` : ''}</p><div class="fila"><button data-a="exportar">Sacar copia</button><button data-a="importar">Recuperar copia</button></div><button class="txt" data-a="reiniciar">Borrar todo y empezar de cero</button></div>
+  <div><h2>Copia de seguridad</h2><p style="margin:6px 0 12px">${N.url ? 'Tu historial vive en este celular y se copia solo en tu Google.' : 'Todo se guarda solo en este celular y navegador. Si borras los datos del navegador se pierde, así que saca una copia.'}${S.copia ? ` Última: ${fecha(S.copia)}.` : ''}</p>${vNube()}<div class="fila" style="margin-top:16px"><button data-a="exportar">Sacar copia</button><button data-a="importar">Recuperar copia</button></div><button class="txt" data-a="reiniciar">Borrar todo y empezar de cero</button></div>
   <div><h2>Ponla como app</h2><p style="margin-top:6px"><strong>Android (Chrome):</strong> menú de tres puntos, luego Agregar a la pantalla principal.<br><strong>iPhone (Safari):</strong> botón Compartir, luego Agregar a inicio.</p></div></section></div>`;
 }
 
@@ -523,16 +523,22 @@ const ACC = {
   'bajar-copia': () => { const a = document.createElement('a'), d = new Date(); a.href = URL.createObjectURL(new Blob([$('#tcopia').value], { type: 'application/json' })); a.download = `mi-gym-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); S.copia = Date.now(); cerrar(); pinta(); },
   importar: () => abrir(`<h2>Recuperar copia</h2><p>Esto reemplaza lo que hay ahora en este celular.</p><div class="col"><label>Archivo<input type="file" id="farch" accept=".json,application/json" style="margin-top:5px"></label><label>O pega el texto<textarea id="timp" rows="4" style="margin-top:5px"></textarea></label></div><div class="fila"><button data-a="cerrar">Cancelar</button><button class="pri" data-a="recuperar">Recuperar</button></div>`),
   recuperar: async () => {
-    try {
-      const f = $('#farch').files[0], d = JSON.parse(f ? await f.text() : $('#timp').value);
-      const serie = s => s && (s.k === null || Number.isFinite(s.k)) && Number.isFinite(s.r);
-      if (d?.v !== 1 || !Array.isArray(d.sesiones) || !d.sesiones.every(s => Number.isFinite(s.t) && Number.isFinite(s.dur) && DIAS[s.dia] && Array.isArray(s.ej) && s.ej.every(e => Array.isArray(e.s) && e.s.every(serie))) || (d.perfil?.medidas || []).some(m => !Number.isFinite(m.t)) || Object.values(d.plan || {}).some(p => !p.every(serie))) throw 0;
-      const antes = S; S = completa(d); S.actual = null; S.reloj = null; S.chat = []; S.perfil.meta = Math.min(6, Math.max(2, +S.perfil.meta || 6)); cerrar(); pintarReloj(); pinta(); aviso('Copia recuperada', 0, () => { S = antes; });
-    } catch { aviso('Eso no parece una copia de esta app. No cambié nada.'); cerrar(); }
+    try { const f = $('#farch').files[0]; restaurar(JSON.parse(f ? await f.text() : $('#timp').value)); }
+    catch { aviso('Eso no parece una copia de esta app. No cambié nada.'); cerrar(); }
   },
+  'nube-guia': guiaNube, 'nube-conectar': conectarNube, 'nube-lista': () => listaNube(), 'nube-traer': traerNube,
+  'nube-codigo': async () => { if (await copiar(codigo)) aviso('Código copiado'); else abrir(`<h2>Copia este código</h2><textarea rows="12" readonly aria-label="Código">${esc(codigo)}</textarea><div class="fila"><button data-a="nube-guia">Volver</button></div>`); },
+  'nube-ya': async () => { aviso(await subirCopia(true) ? 'Copia guardada en tu Google' : N.error, 5000); },
+  'nube-quitar': () => { const antes = N; N = { url: '', equipo: N.equipo, huella: '', fecha: 0, error: '' }; guardaNube(); pinta(); aviso('Google desconectado. Las copias siguen en tu hoja.', 0, () => { N = antes; guardaNube(); }); },
   reiniciar: () => abrir('<h2>¿Borrar todo?</h2><p>Se borran tu historial, pesos, medidas y cambios de rutina en este celular. Saca una copia antes si la quieres guardar.</p><div class="fila"><button class="pri" data-a="cerrar">No, dejarlo</button><button data-a="borrar-todo">Sí, borrar todo</button></div>'),
   'borrar-todo': () => { const antes = S; S = nuevo(); cerrar(); pintarReloj(); pinta(); aviso('Todo borrado', 0, () => { S = antes; }); }
 };
+function restaurar(d) {
+  const serie = s => s && (s.k === null || Number.isFinite(s.k)) && Number.isFinite(s.r);
+  if (d?.v !== 1 || !Array.isArray(d.sesiones) || !d.sesiones.every(s => Number.isFinite(s.t) && Number.isFinite(s.dur) && DIAS[s.dia] && Array.isArray(s.ej) && s.ej.every(e => Array.isArray(e.s) && e.s.every(serie))) || (d.perfil?.medidas || []).some(m => !Number.isFinite(m.t)) || Object.values(d.plan || {}).some(p => !p.every(serie))) throw new Error('Esa copia no se pudo leer. No cambié nada.');
+  const antes = S; S = completa(d); S.actual = null; S.reloj = null; S.chat = []; S.perfil.meta = Math.min(6, Math.max(2, +S.perfil.meta || 6));
+  cerrar(); pintarReloj(); pinta(); aviso('Copia recuperada', 0, () => { S = antes; });
+}
 function hacer(s) {
   const c = s.indexOf(':'), k = c < 0 ? s : s.slice(0, c), v = c < 0 ? [] : ['paso', 'ed'].includes(k) ? s.slice(c + 1).split(':') : [s.slice(c + 1)];
   if (k === 'cambiar' || k === 'zona' || k === 'ligera' || k === 'tiempo' || k === 'saltar' || k === 'despues') { if (!A()) empezarDia(toca()); }
@@ -563,4 +569,14 @@ addEventListener('hashchange', () => { const v = location.hash.slice(1); if (SEC
 if (A() && !hechas()) empezarDia(toca() === A().dia ? A().dia : toca());
 pinta(); pintarReloj(); pantalla();
 if (A()?.ini && Date.now() - A().ini > 8 * 3600e3) abrir(`<h2>Dejaste un entreno a medias</h2><p>Día ${A().dia}, del ${fecha(A().ini)}, con ${hechas()} series hechas.</p><div class="col"><button class="pri" data-a="guardar-fin">Guardarlo</button><button data-a="cerrar">Seguirlo ahora</button><button data-a="descartar:${toca()}">Borrarlo</button></div>`);
-if (self === top && 'serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => { });
+if (self === top && 'serviceWorker' in navigator && location.protocol === 'https:') {
+  const habia = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register('sw.js').then(r => document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') r.update().catch(() => { }); })).catch(() => { });
+  // Versión nueva: recarga al abrir, o la próxima vez que salgas de la app. Lo marcado ya está guardado.
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!habia) return;
+    if (performance.now() < 10000 && !$('#modal').open) location.reload();
+    else document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') location.reload(); }, { once: true });
+  });
+}
+subirCopia();

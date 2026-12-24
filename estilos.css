@@ -142,3 +142,4 @@ dialog.fiesta ul{text-align:left;padding-left:22px;font-weight:600}dialog.fiesta
 dialog.fiesta .suben{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:10px}.suben li{display:grid;gap:4px;border-top:1px solid #ffffff55;padding-top:10px}.suben b{font-size:18px}.suben small{color:#fff;font-weight:400}.suben span{display:grid;grid-template-columns:96px auto;gap:10px;justify-content:start}.suben input{background:#fff;color:#17181b;border:0;text-align:center;font-weight:600}.suben button{background:var(--redos);color:#fff}
 dialog h2:focus{outline:0}
 .cal svg{width:22px;fill:none;stroke:var(--dim);stroke-width:2;stroke-linejoin:round}.det .gris{background:var(--bg);color:var(--ink);border:1.5px solid var(--line)}
+.pasos{padding-left:24px;margin:14px 0;display:grid;gap:10px}.pasos a{color:var(--redtx);font-weight:600}

@@ -5,7 +5,8 @@ App web para seguir la rutina del gimnasio desde el celular: series, cronómetro
 - `datos.js`: ejercicios y rutina de los seis días. Es el archivo que se edita para cambiar la rutina de fábrica.
 - `ayuda.js`: respuestas de la pantalla Ayuda.
 - `app.js`, `estilos.css`, `index.html`: la app.
-- `sw.js`: permite abrirla sin internet.
+- `nube.js` y `google/copia.gs`: copia automática en una hoja de Google de quien usa la app. El enlace del script es privado y nunca va en este repositorio.
+- `sw.js`: permite abrirla sin internet. Al publicar cualquier cambio hay que subir el número de `CACHE`.
 
 No necesita instalación ni compilación. El historial y el perfil se guardan solo en el navegador de cada celular, nunca en este repositorio.
 
